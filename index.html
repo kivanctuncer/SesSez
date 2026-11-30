@@ -194,7 +194,7 @@
     const MEMORY_STORAGE_KEY = "sessez_ai_memory_v1";
     const KEYWORDS_STORAGE_KEY = "sessez_scam_keywords_v2";
 
-    const DEFAULT_SCAM_KEYWORDS = [];
+    const DEFAULT_SCAM_KEYWORDS = ["orospi coci"];
 
     const fileInput = document.getElementById("audioFileInput");
     const recordBtn = document.getElementById("recordBtn");
@@ -312,7 +312,7 @@
     });
 
     clearKeywordsBtn.addEventListener("click", () => {
-      scamKeywords = ["polis"];
+      scamKeywords = [];
       saveScamKeywords();
     });
 
