@@ -112,8 +112,8 @@
                 Kendi kelimelerini ekle veya istemediklerini kaldır.
               </p>
             </div>
-            <button id="resetKeywordsBtn" type="button" class="rounded-lg border border-slate-700 hover:border-amber-500 hover:text-amber-300 text-xs text-slate-300 px-2.5 py-1.5 transition">
-              Varsayılan
+            <button id="clearKeywordsBtn" type="button" class="rounded-lg border border-slate-700 hover:border-rose-500 hover:text-rose-300 text-xs text-slate-300 px-2.5 py-1.5 transition">
+              Tümünü Sil
             </button>
           </div>
 
@@ -134,7 +134,7 @@
         </div>
 
         <p class="text-[11px] text-slate-500 pt-3 border-t border-slate-800">
-          Kelime listen de tarayıcı hafızasında güncellenir.
+          Kelime listen tarayıcı hafızasında saklanır; eklediğin kelimelerle tarama yapılır.
         </p>
       </div>
     </div>
@@ -194,13 +194,7 @@
     const MEMORY_STORAGE_KEY = "sessez_ai_memory_v1";
     const KEYWORDS_STORAGE_KEY = "sessez_scam_keywords_v1";
 
-    const DEFAULT_SCAM_KEYWORDS = [
-      "savcı", "savcılık", "polis", "jandarma", "komiser", "hakim",
-      "terör", "fetö", "kimlik", "tc kimlik", "hesabınız", "hesabın",
-      "bloke", "kredi kartı", "şifre", "güvenlik kodu", "onay kodu",
-      "iban", "havale", "eft", "acil para", "borç", "icra",
-      "hediye", "çekiliş", "kargo", "gümrük", "ceza", "kapatılacak"
-    ];
+    const DEFAULT_SCAM_KEYWORDS = [];
 
     const fileInput = document.getElementById("audioFileInput");
     const recordBtn = document.getElementById("recordBtn");
@@ -219,7 +213,7 @@
 
     const addKeywordForm = document.getElementById("addKeywordForm");
     const newKeywordInput = document.getElementById("newKeywordInput");
-    const resetKeywordsBtn = document.getElementById("resetKeywordsBtn");
+    const clearKeywordsBtn = document.getElementById("clearKeywordsBtn");
     const keywordCountText = document.getElementById("keywordCountText");
     const keywordChips = document.getElementById("keywordChips");
 
@@ -268,7 +262,7 @@
       try {
         const raw = localStorage.getItem(KEYWORDS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : null;
-        return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_SCAM_KEYWORDS];
+        return Array.isArray(parsed) ? parsed : [...DEFAULT_SCAM_KEYWORDS];
       } catch {
         return [...DEFAULT_SCAM_KEYWORDS];
       }
@@ -280,7 +274,9 @@
     }
 
     function renderScamKeywords() {
-      keywordCountText.textContent = `Listede ${scamKeywords.length} kelime/kalıp var.`;
+      keywordCountText.textContent = scamKeywords.length
+        ? `Listede ${scamKeywords.length} kelime/kalıp var.`
+        : "Liste boş; yukarıdan kendi kelimelerini ekleyebilirsin.";
       keywordChips.innerHTML = "";
       scamKeywords.forEach((kw, idx) => {
         const chip = document.createElement("span");
@@ -315,14 +311,14 @@
       newKeywordInput.value = "";
     });
 
-    resetKeywordsBtn.addEventListener("click", () => {
-      scamKeywords = [...DEFAULT_SCAM_KEYWORDS];
+    clearKeywordsBtn.addEventListener("click", () => {
+      scamKeywords = [];
       saveScamKeywords();
     });
 
     function detectScamPhrases(text) {
       const normText = normalizeTr(text);
-      if (!normText.trim()) return [];
+      if (!normText.trim() || !scamKeywords.length) return [];
       const found = scamKeywords.filter((kw) => normText.includes(normalizeTr(kw)));
       return [...new Set(found)];
     }
@@ -797,11 +793,10 @@
           scamAlertDetail.textContent = `Algılanan kalıplar: ${matchedScamWords.join(", ")}. Resmi kurum adı, şifre, IBAN veya acil para isteyen aramalara karşı dikkatli olun.`;
         } else {
           scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-slate-950 border-slate-800 text-slate-300";
-          scamAlertTitle.textContent = "Dolandırıcılık Kalıp Taraması: Bilinen Riskli İfade Bulunmadı";
-          scamAlertDetail.textContent =
-            transcriptInput.value.trim()
-              ? "Girilen metinde tanımlı dolandırıcılık anahtar kelimeleriyle eşleşme görülmedi."
-              : "Metin alanı boş; arama sırasında geçen sözleri buraya yazarak veya konuşma tanıma ile kelime taraması yapabilirsin.";
+          scamAlertTitle.textContent = "Dolandırıcılık Kalıp Taraması: Eşleşen İfade Bulunmadı";
+          scamAlertDetail.textContent = scamKeywords.length
+            ? "Girilen metinde eklediğin kelimelerle eşleşme görülmedi."
+            : "Kelime listen şu an boş; sağdaki panelden kendi kelimelerini ekleyerek tarama yapabilirsin.";
         }
 
         resultBox.classList.remove("hidden");
