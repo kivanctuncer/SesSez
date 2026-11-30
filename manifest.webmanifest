@@ -1,0 +1,10 @@
+{
+  "name": "SesSez",
+  "short_name": "SesSez",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "description": "Ses ve anahtar kelime analiz aracı"
+}
