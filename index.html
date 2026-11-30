@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SesSez v1.2 - Akustik, AI Hafıza ve Dolandırıcı İfade Analizi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 py-8 px-4">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <!-- Başlık ve Sürüm Bilgisi -->
+    <div class="rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2.5">
+          <h1 class="text-2xl font-bold tracking-tight text-white">SesSez</h1>
+          <span class="rounded-full bg-indigo-950 border border-indigo-700/70 text-indigo-300 text-xs font-semibold px-2.5 py-0.5">
+            v1.2 Güncel
+          </span>
+        </div>
+        <p class="text-sm text-slate-400">
+          Tek dosyalık tarayıcı içi ses analiz aracı: pencere/bant tabanlı akustik metrikler, AI ses hafızası kıyaslaması ve özel dolandırıcı kelime listesi.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- 1. Analiz Edilecek Ses -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-xl space-y-5">
+        <h2 class="text-lg font-semibold text-white">1. Analiz Edilecek Ses</h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label class="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-700 hover:border-indigo-400 bg-slate-950/60 p-4 cursor-pointer transition">
+            <span class="text-sm font-medium text-indigo-300">Ses Dosyası Seç</span>
+            <span class="text-xs text-slate-500 mt-1">MP3, WAV, M4A, OGG</span>
+            <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+          </label>
+
+          <div class="flex flex-col justify-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <button id="recordBtn" type="button" class="w-full rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold py-2 px-3 transition">
+              Mikrofon Kaydı Başlat
+            </button>
+            <p id="recordStatus" class="text-xs text-slate-400 text-center">Kayıt yapılmıyor</p>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs uppercase tracking-wider text-slate-500">Aktif Ses</span>
+            <span id="activeSourceLabel" class="text-xs font-medium text-slate-300 truncate">Henüz ses seçilmedi</span>
+          </div>
+          <audio id="audioPlayer" controls preload="metadata" class="w-full h-10"></audio>
+          <p id="playerNotice" class="hidden text-xs text-amber-300"></p>
+        </div>
+
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="transcriptInput" class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Konuşma Metni / Not
+            </label>
+            <span id="speechSupportBadge" class="text-[11px] text-slate-500"></span>
+          </div>
+          <textarea
+            id="transcriptInput"
+            rows="3"
+            placeholder="Aramada geçen sözleri yaz veya yapıştır..."
+            class="w-full rounded-lg bg-slate-900 border border-slate-700 focus:border-indigo-400 focus:outline-none p-2.5 text-xs text-slate-200 placeholder:text-slate-500"
+          ></textarea>
+        </div>
+
+        <button id="analyzeBtn" type="button" disabled class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-semibold py-3 px-4 transition">
+          Sesi, AI Hafızasını ve İfadeleri Analiz Et
+        </button>
+      </div>
+
+      <!-- 2. AI Ses Hafızası -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-xl space-y-4 flex flex-col justify-between">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-semibold text-white">2. AI Ses Hafızası</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Örnek AI sesleri ekle; yeni ses bunlarla kıyaslansın.
+              </p>
+            </div>
+            <button id="clearMemoryBtn" type="button" class="rounded-lg border border-slate-700 hover:border-rose-500 hover:text-rose-300 text-xs text-slate-300 px-2.5 py-1.5 transition">
+              Temizle
+            </button>
+          </div>
+
+          <label class="flex flex-col items-center justify-center rounded-xl border border-dashed border-cyan-700/70 hover:border-cyan-400 bg-slate-950/60 p-4 cursor-pointer transition">
+            <span class="text-sm font-medium text-cyan-300">+ AI Örnek Sesleri Yükle</span>
+            <span class="text-xs text-slate-500 mt-1">Birden fazla dosya seçebilirsin</span>
+            <input id="aiMemoryInput" type="file" accept="audio/*" multiple class="hidden" />
+          </label>
+
+          <p id="memoryStatus" class="text-xs text-slate-400"></p>
+          <div id="memoryList" class="max-h-60 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 pt-3 border-t border-slate-800">
+          Akustik metrik özetleri tarayıcı `localStorage` alanında saklanır.
+        </p>
+      </div>
+
+      <!-- 3. Dolandırıcı Kelime Listesi -->
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-xl space-y-4 flex flex-col justify-between">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-semibold text-white">3. Dolandırıcı Kelimeler</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Kendi kelimelerini ekle veya istemediklerini kaldır.
+              </p>
+            </div>
+            <button id="resetKeywordsBtn" type="button" class="rounded-lg border border-slate-700 hover:border-amber-500 hover:text-amber-300 text-xs text-slate-300 px-2.5 py-1.5 transition">
+              Varsayılan
+            </button>
+          </div>
+
+          <form id="addKeywordForm" class="flex gap-2">
+            <input
+              id="newKeywordInput"
+              type="text"
+              placeholder="Yeni kelime veya kalıp..."
+              class="flex-1 rounded-lg bg-slate-950 border border-slate-700 focus:border-indigo-400 focus:outline-none px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+            />
+            <button type="submit" class="rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-2 transition">
+              Ekle
+            </button>
+          </form>
+
+          <p id="keywordCountText" class="text-xs text-slate-400"></p>
+          <div id="keywordChips" class="max-h-60 overflow-y-auto flex flex-wrap gap-1.5 content-start pr-1"></div>
+        </div>
+
+        <p class="text-[11px] text-slate-500 pt-3 border-t border-slate-800">
+          Kelime listen de tarayıcı hafızasında güncellenir.
+        </p>
+      </div>
+    </div>
+
+    <!-- Sonuç ve Uyarı Alanı -->
+    <div id="resultBox" class="hidden rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-xl space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div id="verdictAlert" class="flex-1 rounded-xl border px-4 py-3 text-sm font-semibold">
+          -
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 px-4 py-2.5 text-right shrink-0">
+          <p class="text-[11px] text-slate-400">Genel Risk Skoru</p>
+          <p id="scoreNumber" class="text-3xl font-bold text-white">0</p>
+        </div>
+      </div>
+
+      <div id="scamAlertBox" class="rounded-xl border px-4 py-3 space-y-1.5">
+        <p id="scamAlertTitle" class="text-sm font-semibold">-</p>
+        <p id="scamAlertDetail" class="text-xs leading-relaxed"></p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <p class="text-[11px] text-slate-400">AI Hafıza Benzerliği</p>
+          <p id="memorySimilarityMetric" class="text-base font-bold text-cyan-300 mt-1">-</p>
+          <p id="memoryClosestLabel" class="text-[10px] text-slate-500 mt-0.5 truncate">-</p>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <p class="text-[11px] text-slate-400">Pencere Enerji Farkı</p>
+          <p id="windowVarMetric" class="text-base font-bold text-white mt-1">-</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">0.5 sn pencere</p>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <p class="text-[11px] text-slate-400">Konuşma / Sessizlik</p>
+          <p id="speechRatioMetric" class="text-base font-bold text-white mt-1">-</p>
+          <p id="silenceRatioSub" class="text-[10px] text-slate-500 mt-0.5">-</p>
+        </div>
+        <div class="rounded-xl bg-slate-950 border border-slate-800 p-3">
+          <p class="text-[11px] text-slate-400">Frekans Merkezi</p>
+          <p id="centroidMetric" class="text-base font-bold text-white mt-1">-</p>
+          <p id="bandRatioSub" class="text-[10px] text-slate-500 mt-0.5">-</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-950 border border-slate-800 p-4 space-y-1.5">
+        <p id="scoreBadge" class="text-xs font-semibold uppercase tracking-wider text-indigo-300">-</p>
+        <p id="scoreExplanation" class="text-xs text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <p class="text-[11px] text-slate-500">
+        Not: Bu araç tarayıcı içi akustik sinyaller, kayıtlı AI örnekleriyle uzaklık ölçümü ve metin kalıp taramasına dayalı ön uyarı üretir; kesin adli veya hukuki hüküm yerine geçmez.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const MEMORY_STORAGE_KEY = "sessez_ai_memory_v1";
+    const KEYWORDS_STORAGE_KEY = "sessez_scam_keywords_v1";
+
+    const DEFAULT_SCAM_KEYWORDS = [
+      "savcı", "savcılık", "polis", "jandarma", "komiser", "hakim",
+      "terör", "fetö", "kimlik", "tc kimlik", "hesabınız", "hesabın",
+      "bloke", "kredi kartı", "şifre", "güvenlik kodu", "onay kodu",
+      "iban", "havale", "eft", "acil para", "borç", "icra",
+      "hediye", "çekiliş", "kargo", "gümrük", "ceza", "kapatılacak"
+    ];
+
+    const fileInput = document.getElementById("audioFileInput");
+    const recordBtn = document.getElementById("recordBtn");
+    const recordStatus = document.getElementById("recordStatus");
+    const activeSourceLabel = document.getElementById("activeSourceLabel");
+    const audioPlayer = document.getElementById("audioPlayer");
+    const playerNotice = document.getElementById("playerNotice");
+    const transcriptInput = document.getElementById("transcriptInput");
+    const speechSupportBadge = document.getElementById("speechSupportBadge");
+    const analyzeBtn = document.getElementById("analyzeBtn");
+
+    const aiMemoryInput = document.getElementById("aiMemoryInput");
+    const clearMemoryBtn = document.getElementById("clearMemoryBtn");
+    const memoryStatus = document.getElementById("memoryStatus");
+    const memoryList = document.getElementById("memoryList");
+
+    const addKeywordForm = document.getElementById("addKeywordForm");
+    const newKeywordInput = document.getElementById("newKeywordInput");
+    const resetKeywordsBtn = document.getElementById("resetKeywordsBtn");
+    const keywordCountText = document.getElementById("keywordCountText");
+    const keywordChips = document.getElementById("keywordChips");
+
+    const resultBox = document.getElementById("resultBox");
+    const verdictAlert = document.getElementById("verdictAlert");
+    const scoreNumber = document.getElementById("scoreNumber");
+    const scamAlertBox = document.getElementById("scamAlertBox");
+    const scamAlertTitle = document.getElementById("scamAlertTitle");
+    const scamAlertDetail = document.getElementById("scamAlertDetail");
+    const memorySimilarityMetric = document.getElementById("memorySimilarityMetric");
+    const memoryClosestLabel = document.getElementById("memoryClosestLabel");
+    const windowVarMetric = document.getElementById("windowVarMetric");
+    const speechRatioMetric = document.getElementById("speechRatioMetric");
+    const silenceRatioSub = document.getElementById("silenceRatioSub");
+    const centroidMetric = document.getElementById("centroidMetric");
+    const bandRatioSub = document.getElementById("bandRatioSub");
+    const scoreBadge = document.getElementById("scoreBadge");
+    const scoreExplanation = document.getElementById("scoreExplanation");
+
+    let currentAudioBlob = null;
+    let currentObjectUrl = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let isRecording = false;
+    let recordStartTime = 0;
+    let aiMemory = loadAiMemory();
+    let scamKeywords = loadScamKeywords();
+
+    const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+    speechSupportBadge.textContent = SpeechRecognitionCtor
+      ? "Ses-metin aktif"
+      : "Manuel giriş";
+
+    function normalizeTr(text) {
+      return (text || "")
+        .toLocaleLowerCase("tr-TR")
+        .replaceAll("ı", "i")
+        .replaceAll("ğ", "g")
+        .replaceAll("ü", "u")
+        .replaceAll("ş", "s")
+        .replaceAll("ö", "o")
+        .replaceAll("ç", "c");
+    }
+
+    function loadScamKeywords() {
+      try {
+        const raw = localStorage.getItem(KEYWORDS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) && parsed.length ? parsed : [...DEFAULT_SCAM_KEYWORDS];
+      } catch {
+        return [...DEFAULT_SCAM_KEYWORDS];
+      }
+    }
+
+    function saveScamKeywords() {
+      localStorage.setItem(KEYWORDS_STORAGE_KEY, JSON.stringify(scamKeywords));
+      renderScamKeywords();
+    }
+
+    function renderScamKeywords() {
+      keywordCountText.textContent = `Listede ${scamKeywords.length} kelime/kalıp var.`;
+      keywordChips.innerHTML = "";
+      scamKeywords.forEach((kw, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "inline-flex items-center gap-1 rounded-lg bg-slate-950 border border-slate-800 px-2.5 py-1 text-xs text-slate-200";
+        chip.innerHTML = `
+          <span>${kw}</span>
+          <button type="button" data-idx="${idx}" title="Sil" class="del-kw-btn text-slate-500 hover:text-rose-400 font-bold leading-none">
+            ×
+          </button>
+        `;
+        keywordChips.appendChild(chip);
+      });
+
+      keywordChips.querySelectorAll(".del-kw-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-idx"));
+          scamKeywords.splice(i, 1);
+          saveScamKeywords();
+        });
+      });
+    }
+
+    addKeywordForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const raw = newKeywordInput.value.trim();
+      if (!raw) return;
+      const exists = scamKeywords.some((k) => normalizeTr(k) === normalizeTr(raw));
+      if (!exists) {
+        scamKeywords.unshift(raw);
+        saveScamKeywords();
+      }
+      newKeywordInput.value = "";
+    });
+
+    resetKeywordsBtn.addEventListener("click", () => {
+      scamKeywords = [...DEFAULT_SCAM_KEYWORDS];
+      saveScamKeywords();
+    });
+
+    function detectScamPhrases(text) {
+      const normText = normalizeTr(text);
+      if (!normText.trim()) return [];
+      const found = scamKeywords.filter((kw) => normText.includes(normalizeTr(kw)));
+      return [...new Set(found)];
+    }
+
+    function loadAiMemory() {
+      try {
+        const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAiMemory() {
+      localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(aiMemory));
+      renderAiMemory();
+    }
+
+    function renderAiMemory() {
+      memoryList.innerHTML = "";
+      if (!aiMemory.length) {
+        memoryStatus.textContent = "Hafızada henüz kayıtlı AI ses profili yok.";
+        memoryList.innerHTML = `
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs text-slate-500 text-center">
+            Karşılaştırma için yukarıdan AI ses örnekleri ekleyebilirsin.
+          </div>
+        `;
+        return;
+      }
+
+      memoryStatus.textContent = `Hafızada ${aiMemory.length} adet AI ses profili kayıtlı.`;
+      aiMemory.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "flex items-center justify-between gap-2 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs";
+        row.innerHTML = `
+          <div class="min-w-0">
+            <p class="font-medium text-slate-200 truncate">${item.name}</p>
+            <p class="text-[11px] text-slate-500">
+              Pencere: ${item.features.windowEnergyVar.toFixed(2)} · Sessizlik: %${Math.round(item.features.silenceRatio * 100)}
+            </p>
+          </div>
+          <button type="button" data-idx="${idx}" class="delete-mem-btn text-slate-400 hover:text-rose-400 px-2 py-1 rounded transition">
+            Sil
+          </button>
+        `;
+        memoryList.appendChild(row);
+      });
+
+      memoryList.querySelectorAll(".delete-mem-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.getAttribute("data-idx"));
+          aiMemory.splice(i, 1);
+          saveAiMemory();
+        });
+      });
+    }
+
+    clearMemoryBtn.addEventListener("click", () => {
+      aiMemory = [];
+      saveAiMemory();
+    });
+
+    function showPlayerNotice(msg) {
+      if (!msg) {
+        playerNotice.textContent = "";
+        playerNotice.classList.add("hidden");
+        return;
+      }
+      playerNotice.textContent = msg;
+      playerNotice.classList.remove("hidden");
+    }
+
+    audioPlayer.addEventListener("error", () => {
+      const code = audioPlayer.error ? audioPlayer.error.code : 0;
+      const messages = {
+        1: "Ses yükleme işlemi iptal edildi.",
+        2: "Ses verisi okunurken akış hatası oluştu.",
+        3: "Ses kaydı çözümlenemedi; farklı bir kayıt veya dosya deneyin.",
+        4: "Bu ses biçimi tarayıcı oynatıcısı tarafından desteklenmiyor."
+      };
+      showPlayerNotice(messages[code] || "Ses oynatılırken bir hata oluştu.");
+    });
+
+    function setActiveAudio(blobOrFile, label) {
+      currentAudioBlob = blobOrFile;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+      }
+      currentObjectUrl = URL.createObjectURL(blobOrFile);
+      showPlayerNotice("");
+      audioPlayer.src = currentObjectUrl;
+      audioPlayer.load();
+      activeSourceLabel.textContent = label;
+      analyzeBtn.disabled = false;
+    }
+
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      setActiveAudio(file, file.name);
+    });
+
+    recordBtn.addEventListener("click", async () => {
+      if (!isRecording) {
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            recordStatus.textContent = "Bu tarayıcıda mikrofon kaydı desteklenmiyor.";
+            return;
+          }
+
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordedChunks = [];
+
+          const preferredTypes = [
+            "audio/webm;codecs=opus",
+            "audio/webm",
+            "audio/mp4",
+            "audio/ogg"
+          ];
+          const supportedType = preferredTypes.find((t) =>
+            typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t)
+          );
+
+          mediaRecorder = supportedType
+            ? new MediaRecorder(stream, { mimeType: supportedType })
+            : new MediaRecorder(stream);
+
+          let recognition = null;
+          if (SpeechRecognitionCtor) {
+            try {
+              recognition = new SpeechRecognitionCtor();
+              recognition.lang = "tr-TR";
+              recognition.interimResults = false;
+              recognition.continuous = true;
+              recognition.onresult = (event) => {
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                  if (event.results[i].isFinal) {
+                    const spoken = event.results[i][0].transcript.trim();
+                    if (spoken) {
+                      transcriptInput.value = transcriptInput.value
+                        ? `${transcriptInput.value} ${spoken}`
+                        : spoken;
+                    }
+                  }
+                }
+              };
+              recognition.start();
+            } catch {
+              recognition = null;
+            }
+          }
+
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data && event.data.size > 0) {
+              recordedChunks.push(event.data);
+            }
+          };
+
+          mediaRecorder.onstop = () => {
+            if (recognition) {
+              try { recognition.stop(); } catch {}
+            }
+            stream.getTracks().forEach((track) => track.stop());
+            const elapsedSec = ((Date.now() - recordStartTime) / 1000).toFixed(1);
+
+            if (!recordedChunks.length) {
+              recordStatus.textContent = "Kayıt verisi oluşmadı; mikrofonu kontrol et.";
+              return;
+            }
+
+            const finalType = mediaRecorder.mimeType || supportedType || "audio/webm";
+            const blob = new Blob(recordedChunks, { type: finalType });
+
+            if (blob.size < 250) {
+              recordStatus.textContent = "Kayıt çok kısa veya boş; en az 1-2 saniye kaydet.";
+              return;
+            }
+
+            setActiveAudio(blob, `Mikrofon Kaydı (${elapsedSec} sn)`);
+            recordStatus.textContent = `Kayıt hazır (${elapsedSec} sn) — oynatıcıdan dinleyebilirsin.`;
+          };
+
+          mediaRecorder.start(250);
+          recordStartTime = Date.now();
+          isRecording = true;
+          recordBtn.textContent = "Kaydı Durdur";
+          recordBtn.classList.replace("bg-rose-600", "bg-amber-600");
+          recordStatus.textContent = "Kayıt alınıyor...";
+        } catch (err) {
+          recordStatus.textContent = "Mikrofon açılamadı: " + (err.message || "izin reddedildi");
+        }
+      } else {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") {
+          mediaRecorder.stop();
+        }
+        isRecording = false;
+        recordBtn.textContent = "Mikrofon Kaydı Başlat";
+        recordBtn.classList.replace("bg-amber-600", "bg-rose-600");
+      }
+    });
+
+    async function extractAcousticFeatures(blob) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const audioCtx = new AudioCtx();
+      const arrayBuffer = await blob.arrayBuffer();
+      const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+
+      const channelData = audioBuffer.getChannelData(0);
+      const sampleRate = audioBuffer.sampleRate;
+      const durationSec = channelData.length / sampleRate || 1;
+
+      const frameSize = 1024;
+      const frameRms = [];
+      let zeroCrossings = 0;
+
+      for (let i = 1; i < channelData.length; i++) {
+        if ((channelData[i - 1] >= 0 && channelData[i] < 0) || (channelData[i - 1] < 0 && channelData[i] >= 0)) {
+          zeroCrossings++;
+        }
+      }
+
+      for (let i = 0; i + frameSize <= channelData.length; i += frameSize) {
+        let sumSq = 0;
+        for (let j = 0; j < frameSize; j++) {
+          const s = channelData[i + j];
+          sumSq += s * s;
+        }
+        frameRms.push(Math.sqrt(sumSq / frameSize));
+      }
+
+      const meanFrameRms = frameRms.reduce((a, b) => a + b, 0) / (frameRms.length || 1);
+      const noiseThreshold = Math.max(meanFrameRms * 0.3, 0.004);
+
+      const speechFrames = frameRms.filter((v) => v >= noiseThreshold);
+      const silenceRatio = frameRms.length ? (frameRms.length - speechFrames.length) / frameRms.length : 0;
+      const speechRatio = 1 - silenceRatio;
+
+      const meanSpeechRms = speechFrames.length
+        ? speechFrames.reduce((a, b) => a + b, 0) / speechFrames.length
+        : meanFrameRms;
+      const speechStd = speechFrames.length
+        ? Math.sqrt(speechFrames.reduce((acc, v) => acc + Math.pow(v - meanSpeechRms, 2), 0) / speechFrames.length)
+        : 0;
+      const speechEnergyVar = meanSpeechRms > 1e-6 ? speechStd / meanSpeechRms : 0;
+
+      const winSamples = Math.max(1, Math.round(sampleRate * 0.5));
+      const winRms = [];
+      for (let i = 0; i + winSamples <= channelData.length; i += winSamples) {
+        let sumSq = 0;
+        for (let j = 0; j < winSamples; j++) {
+          const s = channelData[i + j];
+          sumSq += s * s;
+        }
+        winRms.push(Math.sqrt(sumSq / winSamples));
+      }
+      const activeWinRms = winRms.filter((v) => v >= noiseThreshold);
+      const winPool = activeWinRms.length >= 2 ? activeWinRms : winRms;
+      const winMean = winPool.reduce((a, b) => a + b, 0) / (winPool.length || 1);
+      const winStd = winPool.length
+        ? Math.sqrt(winPool.reduce((acc, v) => acc + Math.pow(v - winMean, 2), 0) / winPool.length)
+        : 0;
+      const windowEnergyVar = winMean > 1e-6 ? winStd / winMean : 0;
+
+      let lowBand = 0.33;
+      let midBand = 0.34;
+      let highBand = 0.33;
+      let centroidHz = Math.min(8000, Math.max(120, Math.round((zeroCrossings / durationSec) * 0.5 + meanSpeechRms * 4200)));
+
+      try {
+        const offlineLen = Math.min(channelData.length, sampleRate * 12);
+        if (offlineLen > 2048) {
+          const offlineCtx = new OfflineAudioContext(1, offlineLen, sampleRate);
+          const srcBuffer = offlineCtx.createBuffer(1, offlineLen, sampleRate);
+          srcBuffer.copyToChannel(channelData.subarray(0, offlineLen), 0);
+
+          const source = offlineCtx.createBufferSource();
+          source.buffer = srcBuffer;
+
+          const analyser = offlineCtx.createAnalyser();
+          analyser.fftSize = 1024;
+          source.connect(analyser);
+          analyser.connect(offlineCtx.destination);
+
+          const freqBins = new Uint8Array(analyser.frequencyBinCount);
+          let lowSum = 0, midSum = 0, highSum = 0, weightedFreq = 0, magSum = 0, snapCount = 0;
+
+          const stepSec = 0.25;
+          for (let t = 0.1; t < offlineLen / sampleRate; t += stepSec) {
+            offlineCtx.suspend(t).then(() => {
+              analyser.getByteFrequencyData(freqBins);
+              const nyquist = sampleRate / 2;
+              const binHz = nyquist / freqBins.length;
+
+              for (let b = 1; b < freqBins.length; b++) {
+                const hz = b * binHz;
+                const mag = freqBins[b];
+                if (hz < 500) lowSum += mag;
+                else if (hz < 2500) midSum += mag;
+                else highSum += mag;
+
+                weightedFreq += hz * mag;
+                magSum += mag;
+              }
+              snapCount++;
+              offlineCtx.resume();
+            });
+          }
+
+          source.start(0);
+          await offlineCtx.startRendering();
+
+          const totalBand = lowSum + midSum + highSum;
+          if (totalBand > 0) {
+            lowBand = lowSum / totalBand;
+            midBand = midSum / totalBand;
+            highBand = highSum / totalBand;
+          }
+          if (magSum > 0 && snapCount > 0) {
+            centroidHz = Math.round(weightedFreq / magSum);
+          }
+        }
+      } catch {}
+
+      await audioCtx.close();
+
+      return {
+        durationSec: Number(durationSec.toFixed(1)),
+        windowEnergyVar,
+        speechEnergyVar,
+        silenceRatio,
+        speechRatio,
+        centroidHz,
+        lowBand,
+        midBand,
+        highBand
+      };
+    }
+
+    function compareWithAiMemory(features) {
+      if (!aiMemory.length) {
+        return {
+          hasMemory: false,
+          similarityPct: null,
+          closestName: "Kayıtlı AI profili yok"
+        };
+      }
+
+      let bestSim = 0;
+      let closestName = aiMemory[0].name;
+      const sims = [];
+
+      for (const entry of aiMemory) {
+        const f = entry.features;
+        const dWin = Math.abs(features.windowEnergyVar - f.windowEnergyVar) / 0.6;
+        const dSil = Math.abs(features.silenceRatio - f.silenceRatio) / 0.4;
+        const dCent = Math.abs(features.centroidHz - f.centroidHz) / 2200;
+        const dBand = (
+          Math.abs(features.lowBand - f.lowBand) +
+          Math.abs(features.midBand - f.midBand) +
+          Math.abs(features.highBand - f.highBand)
+        ) / 0.8;
+
+        const distance = Math.sqrt((dWin * dWin + dSil * dSil + dCent * dCent + dBand * dBand) / 4);
+        const similarity = Math.max(0, Math.min(1, 1 - distance));
+        sims.push(similarity);
+
+        if (similarity > bestSim) {
+          bestSim = similarity;
+          closestName = entry.name;
+        }
+      }
+
+      const avgSim = sims.reduce((a, b) => a + b, 0) / sims.length;
+      const combinedSim = Math.round((bestSim * 0.6 + avgSim * 0.4) * 100);
+
+      return {
+        hasMemory: true,
+        similarityPct: combinedSim,
+        closestName
+      };
+    }
+
+    aiMemoryInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      memoryStatus.textContent = `${files.length} AI ses profili işleniyor...`;
+      for (const file of files) {
+        try {
+          const features = await extractAcousticFeatures(file);
+          aiMemory.push({
+            name: file.name,
+            features
+          });
+        } catch {}
+      }
+      saveAiMemory();
+      aiMemoryInput.value = "";
+    });
+
+    analyzeBtn.addEventListener("click", async () => {
+      if (!currentAudioBlob) return;
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Analiz ediliyor...";
+
+      try {
+        const features = await extractAcousticFeatures(currentAudioBlob);
+        const memComp = compareWithAiMemory(features);
+        const matchedScamWords = detectScamPhrases(transcriptInput.value);
+
+        let score = 45;
+        if (features.windowEnergyVar < 0.35) score += 16;
+        else if (features.windowEnergyVar > 0.72) score -= 14;
+
+        if (features.speechEnergyVar < 0.32) score += 10;
+        if (features.silenceRatio < 0.08) score += 12;
+        else if (features.silenceRatio >= 0.14 && features.silenceRatio <= 0.55) score -= 10;
+
+        if (features.centroidHz > 2800 || features.centroidHz < 420) score += 8;
+        if (features.highBand > 0.32) score += 6;
+
+        if (memComp.hasMemory) {
+          score = Math.round(score * 0.65 + memComp.similarityPct * 0.35);
+        }
+
+        if (matchedScamWords.length > 0) {
+          score = Math.min(98, score + Math.min(20, matchedScamWords.length * 7));
+        }
+
+        score = Math.max(5, Math.min(98, Math.round(score)));
+
+        scoreNumber.textContent = score;
+        windowVarMetric.textContent = features.windowEnergyVar.toFixed(2);
+        speechRatioMetric.textContent = `%${Math.round(features.speechRatio * 100)}`;
+        silenceRatioSub.textContent = `Sessizlik: %${Math.round(features.silenceRatio * 100)} · ${features.durationSec} sn`;
+        centroidMetric.textContent = `${features.centroidHz} Hz`;
+        bandRatioSub.textContent = `D:${Math.round(features.lowBand * 100)} O:${Math.round(features.midBand * 100)} Y:${Math.round(features.highBand * 100)}%`;
+
+        if (memComp.hasMemory) {
+          memorySimilarityMetric.textContent = `%${memComp.similarityPct}`;
+          memoryClosestLabel.textContent = `En yakın: ${memComp.closestName}`;
+        } else {
+          memorySimilarityMetric.textContent = "Yok";
+          memoryClosestLabel.textContent = "Hafızaya AI ses eklenmedi";
+        }
+
+        verdictAlert.className = "flex-1 rounded-xl border px-4 py-3 text-sm font-semibold";
+        if (score >= 65) {
+          verdictAlert.classList.add("bg-rose-950/70", "border-rose-700", "text-rose-200");
+          verdictAlert.textContent = "UYARI: Yapay Zeka (AI) / Sentetik Eğilim Yüksek";
+          scoreBadge.textContent = "Yüksek Risk / Sentetik Profil Eğilimi";
+          scoreExplanation.textContent =
+            "Pencere enerji değişimi, duraksama yapısı, AI hafıza benzerliği veya metin sinyalleri sentetik/riskli örüntüye işaret ediyor.";
+        } else if (score >= 40) {
+          verdictAlert.classList.add("bg-amber-950/70", "border-amber-700", "text-amber-200");
+          verdictAlert.textContent = "UYARI: Kesin Ayrım İçin Belirsiz / Ara Profil";
+          scoreBadge.textContent = "Orta Risk / Kararsız Akustik Profil";
+          scoreExplanation.textContent =
+            "Akustik göstergeler ara bölgede; kayıt süresi, ortam gürültüsü veya sıkıştırma tek başına kesin karar vermeyi zorlaştırıyor.";
+        } else {
+          verdictAlert.classList.add("bg-emerald-950/70", "border-emerald-700", "text-emerald-200");
+          verdictAlert.textContent = "UYARI: İnsan Sesi Eğilimi Daha Yüksek";
+          scoreBadge.textContent = "Doğal Dinamiklere Yakın Profil";
+          scoreExplanation.textContent =
+            "Ses enerjisinde ve duraksama dağılımında doğal konuşma dinamiklerine daha yakın dalgalanmalar ölçülüyor.";
+        }
+
+        if (matchedScamWords.length > 0) {
+          scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-rose-950/60 border-rose-700 text-rose-100";
+          scamAlertTitle.textContent = `DOLANDIRICILIK İFADESİ UYARISI (${matchedScamWords.length} kalıp bulundu)`;
+          scamAlertDetail.textContent = `Algılanan kalıplar: ${matchedScamWords.join(", ")}. Resmi kurum adı, şifre, IBAN veya acil para isteyen aramalara karşı dikkatli olun.`;
+        } else {
+          scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-slate-950 border-slate-800 text-slate-300";
+          scamAlertTitle.textContent = "Dolandırıcılık Kalıp Taraması: Bilinen Riskli İfade Bulunmadı";
+          scamAlertDetail.textContent =
+            transcriptInput.value.trim()
+              ? "Girilen metinde tanımlı dolandırıcılık anahtar kelimeleriyle eşleşme görülmedi."
+              : "Metin alanı boş; arama sırasında geçen sözleri buraya yazarak veya konuşma tanıma ile kelime taraması yapabilirsin.";
+        }
+
+        resultBox.classList.remove("hidden");
+      } catch (err) {
+        verdictAlert.className = "flex-1 rounded-xl border px-4 py-3 text-sm font-semibold bg-slate-950 border-slate-700 text-slate-200";
+        verdictAlert.textContent = "UYARI: Ses Analizi Tamamlanamadı";
+        scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-slate-950 border-slate-800 text-slate-400";
+        scamAlertTitle.textContent = "Analiz Hatası";
+        scamAlertDetail.textContent = "Ses dosyası çözümlenemedi; farklı bir ses biçimi veya daha uzun bir kayıt deneyin.";
+        scoreBadge.textContent = "Hata";
+        scoreExplanation.textContent = "Tarayıcı ses çözümleyicisi bu kaydı okuyamadı.";
+        resultBox.classList.remove("hidden");
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Sesi, AI Hafızasını ve İfadeleri Analiz Et";
+      }
+    });
+
+    renderAiMemory();
+    renderScamKeywords();
+  </script>
+</body>
+</html>
