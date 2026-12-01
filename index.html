@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SesSez v1.5 - Akustik, AI Hafıza ve Dolandırıcı İfade Analizi</title>
+  <title>SesSez v1.6 - Akustik, AI Hafıza ve Dolandırıcı İfade Analizi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#0f172a">
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 py-8 px-4">
   <div class="max-w-5xl mx-auto space-y-6">
@@ -16,7 +16,7 @@
         <div class="flex items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight text-white">SesSez</h1>
           <span class="rounded-full bg-indigo-950 border border-indigo-700/70 text-indigo-300 text-xs font-semibold px-2.5 py-0.5">
-            v1.5 Güncel
+            v1.6 Güncel
           </span>
         </div>
         <p class="text-sm text-slate-400">
@@ -253,6 +253,7 @@
       return (text || "")
         .toLocaleLowerCase("tr-TR")
         .replaceAll("ı", "i")
+        .replaceAll("İ", "i")
         .replaceAll("ğ", "g")
         .replaceAll("ü", "u")
         .replaceAll("ş", "s")
@@ -321,7 +322,11 @@
     function detectScamPhrases(text) {
       const normText = normalizeTr(text);
       if (!normText.trim() || !scamKeywords.length) return [];
-      const found = scamKeywords.filter((kw) => normText.includes(normalizeTr(kw)));
+      
+      const found = scamKeywords.filter((kw) => {
+        const normKw = normalizeTr(kw);
+        return normText.includes(normKw);
+      });
       return [...new Set(found)];
     }
 
@@ -748,7 +753,7 @@
         }
 
         if (matchedScamWords.length > 0) {
-          score = Math.min(98, score + Math.min(20, matchedScamWords.length * 7));
+          score = Math.min(98, score + Math.min(25, matchedScamWords.length * 10));
         }
 
         score = Math.max(5, Math.min(98, Math.round(score)));
@@ -764,61 +769,54 @@
           memorySimilarityMetric.textContent = `%${memComp.similarityPct}`;
           memoryClosestLabel.textContent = `En yakın: ${memComp.closestName}`;
         } else {
-          memorySimilarityMetric.textContent = "Yok";
-          memoryClosestLabel.textContent = "Hafızaya AI ses eklenmedi";
+          memorySimilarityMetric.textContent = "Veri yok";
+          memoryClosestLabel.textContent = "AI hafızası boş";
         }
 
-        verdictAlert.className = "flex-1 rounded-xl border px-4 py-3 text-sm font-semibold";
-        if (score >= 65) {
-          verdictAlert.classList.add("bg-rose-950/70", "border-rose-700", "text-rose-200");
-          verdictAlert.textContent = "UYARI: Yapay Zeka (AI) / Sentetik Eğilim Yüksek";
-          scoreBadge.textContent = "Yüksek Risk / Sentetik Profil Eğilimi";
-          scoreExplanation.textContent =
-            "Pencere enerji değişimi, duraksama yapısı, AI hafıza benzerliği veya metin sinyalleri sentetik/riskli örüntüye işaret ediyor.";
+        if (score >= 70) {
+          verdictAlert.className = "flex-1 rounded-xl border border-rose-500/40 bg-rose-950/40 text-rose-300 px-4 py-3 text-sm font-semibold flex items-center gap-2";
+          verdictAlert.innerHTML = `⚠️ Yüksek Risk / Şüpheli Ses Kalıbı`;
+          scamAlertBox.className = "rounded-xl border border-rose-500/30 bg-rose-950/20 px-4 py-3 space-y-1.5";
+          scamAlertTitle.className = "text-sm font-semibold text-rose-300";
+          scamAlertTitle.textContent = matchedScamWords.length ? `Tespit Edilen Kalıplar: ${matchedScamWords.join(", ")}` : "Akustik Risk Sinyali";
+          scamAlertDetail.className = "text-xs text-rose-200/80 leading-relaxed";
+          scamAlertDetail.textContent = "Ses dalgalarında olağandışı monotonluk, yapay sentetik dalgalanma veya dolandırıcılık kelime kalıpları tespit edildi.";
+          scoreBadge.textContent = "KRİTİK RİSK SEVİYESİ";
+          scoreExplanation.textContent = "Analiz edilen ses örneği, kayıtlı dolandırıcı kalıpları veya klonlanmış ses karakteristikleriyle yüksek benzerlik gösteriyor.";
         } else if (score >= 40) {
-          verdictAlert.classList.add("bg-amber-950/70", "border-amber-700", "text-amber-200");
-          verdictAlert.textContent = "UYARI: Kesin Ayrım İçin Belirsiz / Ara Profil";
-          scoreBadge.textContent = "Orta Risk / Kararsız Akustik Profil";
-          scoreExplanation.textContent =
-            "Akustik göstergeler ara bölgede; kayıt süresi, ortam gürültüsü veya sıkıştırma tek başına kesin karar vermeyi zorlaştırıyor.";
+          verdictAlert.className = "flex-1 rounded-xl border border-amber-500/40 bg-amber-950/40 text-amber-300 px-4 py-3 text-sm font-semibold flex items-center gap-2";
+          verdictAlert.innerHTML = `⚡ Orta Düzey Risk / Dikkat`;
+          scamAlertBox.className = "rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 space-y-1.5";
+          scamAlertTitle.className = "text-sm font-semibold text-amber-300";
+          scamAlertTitle.textContent = matchedScamWords.length ? `Tespit Edilen Kalıplar: ${matchedScamWords.join(", ")}` : "Orta Düzey Belirsizlik";
+          scamAlertDetail.className = "text-xs text-amber-200/80 leading-relaxed";
+          scamAlertDetail.textContent = "Ses yapısında bazı şüpheli akustik dalgalanmalar var ancak kesin bir dolandırıcılık kalıbı net olarak doğrulanamadı.";
+          scoreBadge.textContent = "ORTA RİSK / İNCELEME GEREKLİ";
+          scoreExplanation.textContent = "Ses tonu ve kelime kullanımı sınırda görünüyor; ek kayıtlar veya manuel kontrol tavsiye edilir.";
         } else {
-          verdictAlert.classList.add("bg-emerald-950/70", "border-emerald-700", "text-emerald-200");
-          verdictAlert.textContent = "UYARI: İnsan Sesi Eğilimi Daha Yüksek";
-          scoreBadge.textContent = "Doğal Dinamiklere Yakın Profil";
-          scoreExplanation.textContent =
-            "Ses enerjisinde ve duraksama dağılımında doğal konuşma dinamiklerine daha yakın dalgalanmalar ölçülüyor.";
-        }
-
-        if (matchedScamWords.length > 0) {
-          scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-rose-950/60 border-rose-700 text-rose-100";
-          scamAlertTitle.textContent = `DOLANDIRICILIK İFADESİ UYARISI (${matchedScamWords.length} kalıp bulundu)`;
-          scamAlertDetail.textContent = `Algılanan kalıplar: ${matchedScamWords.join(", ")}. Resmi kurum adı, şifre, IBAN veya acil para isteyen aramalara karşı dikkatli olun.`;
-        } else {
-          scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-slate-950 border-slate-800 text-slate-300";
-          scamAlertTitle.textContent = "Dolandırıcılık Kalıp Taraması: Eşleşen İfade Bulunmadı";
-          scamAlertDetail.textContent = scamKeywords.length
-            ? "Girilen metinde eklediğin kelimelerle eşleşme görülmedi."
-            : "Kelime listen şu an boş; sağdaki panelden kendi kelimelerini ekleyerek tarama yapabilirsin.";
+          verdictAlert.className = "flex-1 rounded-xl border border-emerald-500/40 bg-emerald-950/40 text-emerald-300 px-4 py-3 text-sm font-semibold flex items-center gap-2";
+          verdictAlert.innerHTML = `✅ Düşük Risk / Normal Ses Profili`;
+          scamAlertBox.className = "rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-4 py-3 space-y-1.5";
+          scamAlertTitle.className = "text-sm font-semibold text-emerald-300";
+          scamAlertTitle.textContent = "Şüpheli Kalıp Bulunamadı";
+          scamAlertDetail.className = "text-xs text-emerald-200/80 leading-relaxed";
+          scamAlertDetail.textContent = "Ses dinamikleri doğal insan konuşması ve standart akustik sınırlar içerisinde görünüyor.";
+          scoreBadge.textContent = "GÜVENLİ PROFİL";
+          scoreExplanation.textContent = "Analiz edilen ses sinyali risk kriterlerini aşmadı.";
         }
 
         resultBox.classList.remove("hidden");
+        resultBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
       } catch (err) {
-        verdictAlert.className = "flex-1 rounded-xl border px-4 py-3 text-sm font-semibold bg-slate-950 border-slate-700 text-slate-200";
-        verdictAlert.textContent = "UYARI: Ses Analizi Tamamlanamadı";
-        scamAlertBox.className = "rounded-xl border px-4 py-3 space-y-1.5 bg-slate-950 border-slate-800 text-slate-400";
-        scamAlertTitle.textContent = "Analiz Hatası";
-        scamAlertDetail.textContent = "Ses dosyası çözümlenemedi; farklı bir ses biçimi veya daha uzun bir kayıt deneyin.";
-        scoreBadge.textContent = "Hata";
-        scoreExplanation.textContent = "Tarayıcı ses çözümleyicisi bu kaydı okuyamadı.";
-        resultBox.classList.remove("hidden");
+        alert("Ses analizi sırasında bir hata oluştu: " + err.message);
       } finally {
         analyzeBtn.disabled = false;
         analyzeBtn.textContent = "Sesi, AI Hafızasını ve İfadeleri Analiz Et";
       }
     });
 
-    renderAiMemory();
     renderScamKeywords();
+    renderAiMemory();
   </script>
 </body>
 </html>
